@@ -85,7 +85,8 @@ const draw=()=>{ticket();acc()
  else h=D.leagues.filter(x=>x.table.length&&(!l||x.id===l)).map(x=>{const r=x.table.map((r,i)=>[i+1,...r]).filter(r=>r[1].toLowerCase().includes(q));return r.length?`<h3>${esc(x.name)}, ${esc(x.land)}</h3><table><thead><tr><th>#<th>Skuadra<th>Nd<th>F<th>B<th>H<th>Pikë</thead><tbody>${r.map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}`).join('')).join('')}</tbody></table>`:''}).join('')
  $('out').innerHTML=h||'<p>Asnjë ndeshje ose skuadër nuk përputhet. Ndrysho ligën ose kërkimin.</p>'}
 const load=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()})
-load('https://raw.githubusercontent.com/better-life-1x2/better-life-1x2.github.io/main/data.json').catch(()=>load('data.json')).then(d=>{D=d
+const v='?t='+Math.floor(Date.now()/6e4)
+Promise.allSettled([load('https://raw.githubusercontent.com/better-life-1x2/better-life-1x2.github.io/main/data.json'+v),load('data.json'+v)]).then(a=>{const g=a.filter(x=>x.value).map(x=>x.value).sort((x,y)=>new Date(y.at)-new Date(x.at));if(!g.length)throw 0;return g[0]}).then(d=>{D=d
  $('lg').innerHTML='<option value="">Të gjitha ligat</option>'+D.leagues.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')
  $('upd').textContent=`Përditësuar: ${day(D.at).toLowerCase()}, ora ${hr(D.at)}`
  const td=new Intl.DateTimeFormat('sv',{timeZone:'Europe/Belgrade'}).format(new Date()),all=[...new Set(D.matches.map(m=>m.t.slice(0,10)))].sort()
