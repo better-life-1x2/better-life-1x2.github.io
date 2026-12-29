@@ -34,6 +34,25 @@ def sim(a, b):
     a, b = norm(a), norm(b); A, B = set(a.split()), set(b.split())
     return max(SequenceMatcher(None, a, b).ratio(), .9 if A and B and (A <= B or B <= A) else 0)
 
+def dec(v):  # kuota amerikane -> evropiane
+    try: v = float(str(v).replace('EVEN', '100'))
+    except ValueError: return None
+    return round(1 + (v / 100 if v > 0 else 100 / -v), 2) if abs(v) >= 100 else None
+
+def odds(c):
+    o = next((x for x in c.get('odds') or [] if x), None)
+    if not o: return {}
+    def last(*path):
+        x = o
+        for k in path: x = (x or {}).get(k) or {}
+        return (x.get('close') or x.get('open') or {})
+    ml = [dec(last('moneyline', z).get('odds') or (o.get(z + 'TeamOdds') or {}).get('moneyLine')) for z in ('home', 'away')]
+    dr = dec(last('moneyline', 'draw').get('odds') or (o.get('drawOdds') or {}).get('moneyLine')); r = {}
+    if all(ml) and dr: r['k'] = [ml[0], dr, ml[1]]
+    ov, un = last('total', 'over'), last('total', 'under')
+    if str(ov.get('line', ''))[1:] == '2.5' and dec(ov.get('odds')) and dec(un.get('odds')): r['kg'] = [dec(ov['odds']), dec(un['odds'])]
+    return r
+
 def table(code):
     d = get(f'v2/sports/soccer/{code}/standings'); out = []
     for c in (d or {}).get('children', []):
@@ -51,7 +70,7 @@ def day_events(code, day):
         c = e['competitions'][0]; T = {x['homeAway']: x for x in c['competitors']}; st = e['status']['type']
         t = datetime.fromisoformat(e['date'].replace('Z', '+00:00')).astimezone(TZ)
         out.append(dict(g=e['id'], t=t.isoformat(timespec='seconds'), h=clean(T['home']['team']['displayName']), a=clean(T['away']['team']['displayName']),
-                        hi=T['home']['team']['id'], ai=T['away']['team']['id'], done=st['completed'] and st['name'] not in DEAD, dead=st['name'] in DEAD,
+                        hi=T['home']['team']['id'], ai=T['away']['team']['id'], done=st['completed'] and st['name'] not in DEAD, dead=st['name'] in DEAD, q=odds(c),
                         s=[int(T['home'].get('score') or 0), int(T['away'].get('score') or 0)]))
     return out
 
@@ -80,6 +99,7 @@ def main():
              and datetime.fromisoformat(m['t']) < now - timedelta(minutes=100)}
     jobs = {(l, d) for l, d in open_ if l in LEAGUES}
     if full: jobs |= {(l, (now + timedelta(i)).strftime('%Y-%m-%d')) for l in LEAGUES for i in range(7)}
+    jobs |= {(m['l'], today) for m in M if m['l'] in LEAGUES and m['t'][:10] == today and datetime.fromisoformat(m['t']) > now}  # kuotat e sotme
     if not jobs: return print('asgjë e re')
     # Burimi i ndan ditët sipas orës amerikane, prandaj ndeshjet pranohen vetëm sipas datës sonë
     with ThreadPoolExecutor(6) as ex:
@@ -105,6 +125,7 @@ def main():
                 m = dict(l=l, g=e['g'], t=e['t'], h=e['h'], a=e['a'], **p); M.append(m)
             elif full and ed not in locked and 'keep' not in m and 's' not in m:
                 m['t'] = e['t']; m.update(predict(tabs.get(l) or [], e['hi'], e['ai']) or {})
+            if datetime.fromisoformat(e['t']) > now: m.update(e['q'])
             if e['dead']: m['x'] = 1
             elif e['done'] and 's' not in m:
                 m['s'] = e['s']; m.pop('x', None); D['results'].append(dict(l=l, t=e['t'], h=e['h'], a=e['a'], s=e['s']))
