@@ -30,7 +30,8 @@ nav button{flex:1;min-height:52px;border:0;background:none;font-weight:700;borde
 .ctl select,.ctl input{width:100%;min-height:46px;border:1px solid var(--dim);background:var(--bg);padding:0 10px;border-radius:6px}
 h3{margin:26px 0 4px;font-size:19px}
 .days{display:flex;gap:8px;margin-bottom:16px;padding-bottom:6px}.days button{flex:none;min-height:48px;padding:4px 14px;border:1px solid var(--dim);border-radius:6px;background:none;line-height:1.2}.days [aria-pressed=true]{background:var(--grass);border-color:var(--grass);color:#fff}.days small{display:block;font-size:13px}
-.scroll{overflow-x:auto}.srt{display:flex;gap:18px}.srt button{border:0;background:none;padding:0;min-height:44px;color:var(--dim)}.srt [aria-pressed=true]{color:var(--ink);font-weight:700;border-bottom:3px solid var(--hot)}
+.scroll{overflow-x:auto}.lgn{margin:14px 0 0;color:var(--dim);font-size:14px;font-weight:700}.res small{display:block;font-size:13px}.alt{margin-top:18px;min-height:46px;padding:0 18px;border:1px solid var(--dim);background:none;border-radius:6px;cursor:pointer}
+.srt{display:flex;gap:18px}.srt button{border:0;background:none;padding:0;min-height:44px;color:var(--dim)}.srt [aria-pressed=true]{color:var(--ink);font-weight:700;border-bottom:3px solid var(--hot)}
 .big{table-layout:fixed}.big th,.big td{text-align:center!important}.big .name{width:46%;text-align:left!important}.big small{display:block;font-weight:400;color:var(--dim);font-size:13px}.big .name button{border:0;background:none;padding:0;text-align:left;font-weight:700;line-height:1.35;min-height:44px;width:100%;cursor:pointer}.big td:last-child{font-weight:400}.tip{font-size:22px;line-height:1.1}.ok{color:light-dark(#0c6b3c,#5fd39a)}.no{color:var(--hot)}.big .det td{text-align:left!important;padding:0}.more{margin:0}
 .note{color:var(--dim);font-size:15px;margin:10px 0 0}
 .more{background:var(--soft);padding:14px;margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.more b{display:block;font-size:20px}
@@ -51,7 +52,7 @@ const DT=['E diel','E hënë','E martë','E mërkurë','E enjte','E premte','E s
 const day=t=>{const d=new Date(t.slice(0,10)+'T12:00Z');return DT[d.getUTCDay()]+', '+d.getUTCDate()+' '+MU[d.getUTCMonth()]},hr=t=>t.slice(11,16)
 const pick=m=>{const[a,x,b]=m.p,h=a>=b,t=Math.max(a,b);return t>=45?{k:h?'1':'2',v:t}:{k:h?'1X':'X2',v:t+x}}
 let D,view='ndeshjet'
-const lname=id=>D.leagues.find(l=>l.id===id).name
+const lname=id=>(D.leagues.find(l=>l.id===id)||{name:''}).name
 const pos=(m,n)=>{if(m.i){const[r,p]=m.i[n===m.h?0:1];return`vendi ${r}, ${p} pikë`}const T=D.leagues.find(l=>l.id===m.l).table,i=T.findIndex(r=>r[0]===n);if(i<0)return'';return`vendi ${i+1}, ${T[i][5]} pikë`}
 const last=n=>{const r=D.results.filter(r=>r.h===n||r.a===n).pop();return r?`<br>E fundit: ${esc(r.h)} ${r.s[0]}:${r.s[1]} ${esc(r.a)}`:''}
 const top=m=>Math.max(m.p[0],m.p[2]),sc=c=>c.join(':'),won=m=>{const r=m.s[0]>m.s[1]?'1':m.s[0]<m.s[1]?'2':'X';return pick(m).k.includes(r)}
@@ -74,6 +75,12 @@ const ticket=()=>{const d=dy||d0,M=D.matches.filter(m=>m.t.startsWith(d)),w=pick
  $('tik').innerHTML=`<h2>Tiketa e ditës</h2><p>${day(d)} · ${a.length} ndeshje</p><div class="kd">${[['1','Fituesi'],['g','Gola'],['m','Miks']].map(k=>`<button data-k="${k[0]}" aria-pressed="${kind===k[0]}">${k[1]}</button>`).join('')}</div>${a.map(({m,k,v,ok,q})=>`<div class="leg ${m.s&&!ok?'bad':''}"><span>${hr(m.t)}</span><span>${esc(m.h)} – ${esc(m.a)}<small>${esc(lname(m.l))}${m.s?` · ${sc(m.s)} ${ok?'✓':'✗'}`:m.x?' · Shtyrë':''}</small></span><b class="${k.length>1?'lg':''}">${k}</b><span>${q?`<strong>${kf(q)}</strong>`:'–'}<small>${v}%</small></span></div>`).join('')}<div class="sum">${kq.length?`<span>Kuota totale${kq.length<a.length?` (${kq.length} nga ${a.length} kanë kuotë)`:''}</span><b>${kf(kq.reduce((s,x)=>s*x.q,1))}</b>`:''}<span>Shansi që të dalin të gjitha</span><b>${(pr*100).toFixed(pr<.1?1:0).replace('.',',')}%</b>${f.length?`<span>Kanë dalë</span><b>${f.filter(x=>x.ok).length} nga ${f.length}</b>`:''}</div>`}
 const gwon=m=>(m.s[0]+m.s[1]>2)===(m.o>=50)
 const acc=()=>{const F=D.matches.filter(m=>m.s),n=F.length,r=(t,k)=>`<span>${t}<b>${k} nga ${n}</b>${Math.round(100*k/n)}%</span>`;$('acc').hidden=!n;if(n)$('acc').innerHTML='<h2>Sa ka qëlluar deri tani</h2><div>'+r('Tipi 1X2',F.filter(won).length)+r('Mbi/nën 2.5',F.filter(gwon).length)+'</div>'}
+// Rezultatet: dita e fundit e plotë; ditët tjera me buton
+let rall=false
+const results=(ok,q)=>{const a=D.results.filter(ok).sort((x,y)=>y.t.slice(0,10).localeCompare(x.t.slice(0,10))||x.l.localeCompare(y.l)||x.t.localeCompare(y.t));if(!a.length)return''
+ const ld=a[0].t.slice(0,10),show=rall||q?a:a.filter(r=>r.t.startsWith(ld));let d='',l=''
+ return show.map(r=>{const m=D.matches.find(m=>m.s&&m.l===r.l&&m.h===r.h&&m.t.slice(0,10)===r.t.slice(0,10)),n=day(r.t);let h='';if(n!==d){h=`<h3>${n} · ${show.filter(x=>x.t.slice(0,10)===r.t.slice(0,10)).length} rezultate</h3>`;l=''}if(r.l!==l)h+=`<p class="lgn">${esc(lname(r.l))}</p>`;d=n;l=r.l
+  return h+`<div class="res"><span>${esc(r.h)}</span><b>${sc(r.s)}</b><span>${esc(r.a)}${m?`<small class="${won(m)?'ok':'no'}">Tipi ${pick(m).k} ${won(m)?'✓':'✗'}</small>`:''}</span></div>`}).join('')+(show.length<a.length?'<button class="alt" data-all="1">Shfaq edhe ditët tjera</button>':'')}
 const draw=()=>{ticket();acc()
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view))
  $('days').hidden=view!=='ndeshjet';$('days').style.display=view==='ndeshjet'?'':'none'
@@ -81,7 +88,7 @@ const draw=()=>{ticket();acc()
  const l=$('lg').value,q=$('q').value.trim().toLowerCase(),ok=m=>(!l||m.l===l)&&(m.h+' '+m.a).toLowerCase().includes(q)
  let h=''
  if(view==='ndeshjet'){const f=cols[sort][1],a=D.matches.filter(m=>ok(m)&&(q||m.t.startsWith(dy))).sort((x,y)=>{const i=f(x),j=f(y);return i<j?-1:i>j?1:x.t.localeCompare(y.t)}),fin=a.filter(m=>m.s);h=a.length?table(a)+(fin.length?`<p><b>${fin.filter(won).length} nga ${fin.length}</b> prognoza kanë dalë.</p>`:''):''}
- else if(view==='rezultatet')h=group(D.results.filter(ok).sort((x,y)=>y.t.localeCompare(x.t)),m=>`<div class="res"><span>${esc(m.h)}</span><b>${m.s.join(':')}</b><span>${esc(m.a)}</span></div>`)
+ else if(view==='rezultatet')h=results(ok,q)
  else h=D.leagues.filter(x=>x.table.length&&(!l||x.id===l)).map(x=>{const r=x.table.map((r,i)=>[i+1,...r]).filter(r=>r[1].toLowerCase().includes(q));return r.length?`<h3>${esc(x.name)}, ${esc(x.land)}</h3><table><thead><tr><th>#<th>Skuadra<th>Nd<th>F<th>B<th>H<th>Pikë</thead><tbody>${r.map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}`).join('')).join('')}</tbody></table>`:''}).join('')
  $('out').innerHTML=h||'<p>Asnjë ndeshje ose skuadër nuk përputhet. Ndrysho ligën ose kërkimin.</p>'}
 const load=u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()})
@@ -96,7 +103,7 @@ Promise.allSettled([load('https://raw.githubusercontent.com/better-life-1x2/bett
  $('days').innerHTML=ds.map(d=>`<button data-d="${d}">${DT[new Date(d+'T12:00Z').getUTCDay()]}<small>${+d.slice(8)}.${+d.slice(5,7)} · ${D.matches.filter(m=>m.t.startsWith(d)).length} ndeshje</small></button>`).join('')+'<button data-d="">Të gjitha</button>'
  $('tik').onclick=e=>{const b=e.target.closest('button');if(b){kind=b.dataset.k;ticket()}}
  $('days').onclick=e=>{const b=e.target.closest('button');if(b){dy=b.dataset.d;draw()}}
- $('out').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=$('out').querySelector('.scroll')?.scrollLeft;if(b.dataset.s)sort=+b.dataset.s;else{const i=b.dataset.id;open.has(i)?open.delete(i):open.add(i)}draw();const n=$('out').querySelector('.scroll');if(n)n.scrollLeft=x}
+ $('out').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.all){rall=true;return draw()}const x=$('out').querySelector('.scroll')?.scrollLeft;if(b.dataset.s)sort=+b.dataset.s;else{const i=b.dataset.id;open.has(i)?open.delete(i):open.add(i)}draw();const n=$('out').querySelector('.scroll');if(n)n.scrollLeft=x}
  $('lg').onchange=$('q').oninput=draw;draw();{const b=$('days').querySelector('[aria-pressed=true]');if(b)$('days').scrollLeft=b.offsetLeft-$('days').offsetLeft-8}
 }).catch(()=>{$('upd').textContent='Ndeshjet nuk u ngarkuan. Rifresko faqen.'})
 }</script></body></html>

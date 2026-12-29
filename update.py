@@ -19,6 +19,7 @@ LEAGUES = {  # id te ne: (kodi i burimit, emri)
  'be': ('bel.1', 'Belgjikë: Pro League'), 'tr': ('tur.1', 'Turqi: Süper Lig'), 'gr': ('gre.1', 'Greqi: Super League'),
  'sc': ('sco.1', 'Skoci: Premiership'), 'at': ('aut.1', 'Austri: Bundesliga'), 'dk': ('den.1', 'Danimarkë: Superliga'),
  'sa': ('ksa.1', 'Arabi Saudite: Pro League')}
+BACK = int(sys.argv[1]) if len(sys.argv) > 1 else 1  # sa ditë mbrapa merren rezultatet
 DEAD = {'STATUS_POSTPONED', 'STATUS_CANCELED', 'STATUS_ABANDONED'}
 
 def get(url):
@@ -98,8 +99,9 @@ def main():
     open_ = {(m['l'], m['t'][:10]) for m in M if 's' not in m and 'x' not in m and m['t'][:10] >= (now - timedelta(3)).strftime('%Y-%m-%d')
              and datetime.fromisoformat(m['t']) < now - timedelta(minutes=100)}
     jobs = {(l, d) for l, d in open_ if l in LEAGUES}
-    if full: jobs |= {(l, (now + timedelta(i)).strftime('%Y-%m-%d')) for l in LEAGUES for i in range(7)}
-    jobs |= {(m['l'], today) for m in M if m['l'] in LEAGUES and m['t'][:10] == today and datetime.fromisoformat(m['t']) > now}  # kuotat e sotme
+    if full: jobs |= {(l, (now + timedelta(i)).strftime('%Y-%m-%d')) for l in LEAGUES for i in range(-BACK, 7)}
+    jobs |= {(m['l'], today) for m in M if m['l'] in LEAGUES and datetime.fromisoformat(m['t']) > now and m['t'][:10] == today}
+    jobs |= {(m['l'], m['t'][:10]) for m in M if m['l'] in LEAGUES and m['t'][:10] == (now + timedelta(1)).strftime('%Y-%m-%d') and now.minute < 30}  # kuotat e nesërme, një herë në orë
     if not jobs: return print('asgjë e re')
     # Burimi i ndan ditët sipas orës amerikane, prandaj ndeshjet pranohen vetëm sipas datës sonë
     with ThreadPoolExecutor(6) as ex:
@@ -118,6 +120,10 @@ def main():
                         for z in 'ha':
                             if r['l'] == l: r[z] = {m['h']: e['h'], m['a']: e['a']}.get(r[z], r[z])
                     m.update(g=e['g'], h=e['h'], a=e['a'], keep=1); m.pop('i', None)
+            if not m and e['done'] and ed <= today:   # rezultat pa prognozë
+                if not any(r['l'] == l and r['t'][:10] == ed and r['h'] == e['h'] for r in D['results']):
+                    D['results'].append(dict(l=l, t=e['t'], h=e['h'], a=e['a'], s=e['s']))
+                continue
             if not m:
                 if ed in locked or ed < today or not full or e['dead'] or datetime.fromisoformat(e['t']) <= now: continue
                 p = predict(tabs.get(l) or [], e['hi'], e['ai'])
@@ -137,7 +143,7 @@ def main():
     D['matches'] = sorted((m for m in M if m['t'] >= old), key=lambda m: (m['t'], m['h']))
     D['results'] = sorted((r for r in D['results'] if r['t'] >= old), key=lambda r: r['t'])
     D['locked'] = sorted(x for x in locked if x >= old)
-    used = {m['l'] for m in D['matches']}; D['leagues'] = [L[l] for l in [*LEAGUES, *(x for x in L if x not in LEAGUES)] if l in L and l in used]
+    used = {m['l'] for m in D['matches'] + D['results']}; D['leagues'] = [L[l] for l in [*LEAGUES, *(x for x in L if x not in LEAGUES)] if l in L and l in used]
     if json.dumps(D, sort_keys=True) == before: return print('pa ndryshime')
     D['at'] = now.isoformat(timespec='minutes')
     json.dump(D, open('data.json', 'w'), ensure_ascii=False, indent=0); print('u përditësua', len(D['matches']), 'ndeshje')
