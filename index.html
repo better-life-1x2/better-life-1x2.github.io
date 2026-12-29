@@ -14,14 +14,14 @@ button,select,input{font:inherit;color:inherit}:focus-visible{outline:3px solid 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{background:var(--grass);color:#fff}header h1{font-size:clamp(34px,7vw,52px)}header p{margin:6px 0 18px}
-.pitch{position:relative;border:3px solid #fff;display:flex;height:150px;overflow:hidden;background:var(--deep)}
-.zone{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;line-height:1.15;z-index:1;padding:4px;min-width:62px}
-.zone b{font-size:clamp(30px,8vw,56px);font-stretch:80%;line-height:1}.zone:nth-child(2n){background:#0f7d47}.zone.top{background:#fff;color:#08512c}
-.zone span{font-size:15px;overflow-wrap:anywhere}
-.cap{display:flex;flex-wrap:wrap;gap:4px 20px;margin:12px 0 0}
+header{background:var(--grass);color:#fff;padding-block:14px!important;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 16px}header h1{font-size:28px}header p{margin:0;font-size:14px}
+#tw{background:var(--soft)}.tik{max-width:430px;margin:auto;background:#fff;color:#10231a;padding:22px 18px 26px;filter:drop-shadow(0 2px 5px #0003);--z:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;-webkit-mask:var(--z);mask:var(--z)}
+.tik h2{font-size:26px;text-align:center}.tik>p{margin:4px 0 12px;text-align:center;font-size:14px;color:#526459}
+.leg{display:grid;grid-template-columns:44px minmax(0,1fr) 38px 48px;gap:8px;align-items:center;padding:9px 0;border-top:1px dashed #a9b8ae;line-height:1.3}.leg small{display:block;font-size:13px;color:#526459}.leg b:nth-child(3){text-align:center;font-size:20px;background:#0c6b3c;color:#fff}.leg.bad b:nth-child(3){background:#c9341a}.leg span:last-child{text-align:right}
+.sum{display:grid;grid-template-columns:1fr auto;gap:2px 12px;border-top:2px solid #10231a;padding-top:12px;margin-top:2px}.sum b{font-size:19px;text-align:right}
 </style>
-<header class="band"><h1>Better Life</h1><p id="upd">Po ngarkohen ndeshjet…</p><div class="pitch" id="pitch"></div><p class="cap" id="cap"></p></header>
+<header class="band"><h1>Better Life</h1><p id="upd">Po ngarkohen ndeshjet…</p></header>
+<section class="band" id="tw" aria-label="Tiketa e ditës"><div class="tik" id="tik"></div></section>
 <style>
 nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5;display:flex;padding-block:0!important}
 nav button{flex:1;min-height:52px;border:0;background:none;font-weight:700;border-bottom:4px solid transparent}nav [aria-pressed=true]{border-color:var(--hot)}
@@ -54,12 +54,17 @@ const pos=(m,n)=>{if(m.i){const[r,p]=m.i[n===m.h?0:1];return`vendi ${r}, ${p} pi
 const last=n=>{const r=D.results.filter(r=>r.h===n||r.a===n).pop();return r?`<br>E fundit: ${esc(r.h)} ${r.s[0]}:${r.s[1]} ${esc(r.a)}`:''}
 const top=m=>Math.max(m.p[0],m.p[2]),sc=c=>c.join(':'),won=m=>{const r=m.s[0]>m.s[1]?'1':m.s[0]<m.s[1]?'2':'X';return pick(m).k.includes(r)}
 const cols=[['',m=>-top(m)],['',m=>m.t]]
-let sort=0,dy='',open=new Set()
+let sort=0,d0='',dy='',open=new Set()
 const row=m=>{const k=pick(m),id=m.t+m.h,det=open.has(id),ov=m.o>=50
  return`<tr><td class="name"><button data-id="${esc(id)}" aria-expanded="${det}">${esc(m.h)}<br>${esc(m.a)}<small>${dy?'':+m.t.slice(8,10)+'.'+ +m.t.slice(5,7)+' '}${hr(m.t)} · ${esc(lname(m.l))}</small></button></td><td><b class="tip">${k.k}</b><small>${k.v}%</small></td><td>${ov?'Mbi':'Nën'} 2.5<small>${ov?m.o:100-m.o}%</small></td><td>${m.s?`<b class="${won(m)?'ok':'no'}">${sc(m.s)} ${won(m)?'✓':'✗'}</b>`:'–'}</td></tr>`+(det?`<tr class="det"><td colspan="4"><div class="more"><span>1 / X / 2<b>${m.p.map(x=>x+'%').join(' / ')}</b></span><span>Rezultati më i mundshëm<b>${sc(m.c[0])}</b></span><span>${esc(m.h)}: ${pos(m,m.h)}${last(m.h)}</span><span>${esc(m.a)}: ${pos(m,m.a)}${last(m.a)}</span></div></td></tr>`:'')}
 const table=a=>`<div class="srt"><button data-s="0" aria-pressed="${sort===0}">Favoritët</button><button data-s="1" aria-pressed="${sort===1}">Sipas orës</button></div><table class="big"><thead><tr><th class="name">Ndeshja<th>Tipi<th>Gola<th>Rezultati</tr></thead><tbody>${a.map(row).join('')}</tbody></table><p class="note">Prek ndeshjen për më shumë.</p>`
 const group=(a,f)=>{let d='';return a.map(m=>{const n=day(m.t),h=n!==d?`<h3>${n}</h3>`:'';d=n;return h+f(m)}).join('')}
-const draw=()=>{
+// Tiketa: deri në 7 favoritët e ditës (50% e lart), e njëjtë para dhe pas ndeshjeve
+const ticket=()=>{const d=dy||d0,a=D.matches.filter(m=>m.t.startsWith(d)&&top(m)>=50).sort((x,y)=>top(y)-top(x)||x.t.localeCompare(y.t)).slice(0,7).sort((x,y)=>x.t.localeCompare(y.t))
+ $('tw').hidden=view!=='ndeshjet'||a.length<3;if($('tw').hidden)return
+ const pr=a.reduce((s,m)=>s*top(m)/100,1),f=a.filter(m=>m.s)
+ $('tik').innerHTML=`<h2>Tiketa e ditës</h2><p>${day(d)} · ${a.length} ndeshje</p>${a.map(m=>`<div class="leg ${m.s&&!won(m)?'bad':''}"><span>${hr(m.t)}</span><span>${esc(m.h)} – ${esc(m.a)}<small>${esc(lname(m.l))}${m.s?` · ${sc(m.s)} ${won(m)?'✓':'✗'}`:''}</small></span><b>${pick(m).k}</b><span>${top(m)}%</span></div>`).join('')}<div class="sum"><span>Shansi që të dalin të gjitha</span><b>${(pr*100).toFixed(pr<.1?1:0).replace('.',',')}%</b>${f.length?`<span>Kanë dalë</span><b>${f.filter(won).length} nga ${f.length}</b>`:''}</div>`}
+const draw=()=>{ticket()
  document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view))
  $('days').hidden=view!=='ndeshjet';$('days').style.display=view==='ndeshjet'?'':'none'
  document.querySelectorAll('#days button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===dy))
@@ -71,11 +76,9 @@ const draw=()=>{
  $('out').innerHTML=h||'<p>Asnjë ndeshje ose skuadër nuk përputhet. Ndrysho ligën ose kërkimin.</p>'}
 fetch('data.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d
  $('lg').innerHTML='<option value="">Të gjitha ligat</option>'+D.leagues.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')
- $('upd').textContent=`Prognoza futbolli. Përditësuar: ${day(D.at).toLowerCase()}, ora ${hr(D.at)}`
- const up=D.matches.filter(m=>new Date(m.t)>new Date()),pool=up.length?up:D.matches,d0=pool.map(m=>m.t).sort()[0].slice(0,10)
- const m=pool.filter(m=>m.t.startsWith(d0)).sort((x,y)=>Math.max(y.p[0],y.p[2])-Math.max(x.p[0],x.p[2]))[0],mx=Math.max(...m.p)
- $('pitch').innerHTML=[m.h,'Barazim',m.a].map((n,i)=>`<div class="zone ${m.p[i]===mx?'top':''}" style="flex:${m.p[i]}"><b>${m.p[i]}%</b><span>${esc(n)}</span></div>`).join('')
- $('cap').innerHTML=`<b>Favoriti më i fortë i ditës</b><span>${day(m.t)}, ${hr(m.t)}</span><span>Mbi 2.5 gola: ${m.o}%</span>`
+ $('upd').textContent=`Përditësuar: ${day(D.at).toLowerCase()}, ora ${hr(D.at)}`
+ const up=D.matches.filter(m=>new Date(m.t)>new Date()),pool=up.length?up:D.matches
+ d0=pool.map(m=>m.t).sort()[0].slice(0,10)
  $('nav').onclick=e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;draw()}}
  dy=d0;const ds=[...new Set(D.matches.map(m=>m.t.slice(0,10)))].sort()
  $('days').innerHTML=ds.map(d=>`<button data-d="${d}">${DT[new Date(d+'T12:00Z').getUTCDay()]}<small>${+d.slice(8)}.${+d.slice(5,7)} · ${D.matches.filter(m=>m.t.startsWith(d)).length} ndeshje</small></button>`).join('')+'<button data-d="">Të gjitha</button>'
